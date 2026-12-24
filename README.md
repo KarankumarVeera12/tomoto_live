@@ -96,10 +96,12 @@ The support tools keep these exact names: `get_order_status`,
 ## Render deployment
 
 `render.yaml` describes the API, Celery worker, PostgreSQL, and Redis-compatible
-Key Value services. Connect the public GitHub repository to Render and deploy
-the Blueprint. Review current service pricing before provisioning; the worker
-and persistent Key Value plan can incur charges. The Blueprint generates
-private JWT, webhook, and admin-bootstrap secrets and disables eval seeding.
+Key Value services. The Blueprint has not been provisioned yet, so there is no
+public live URL. Before deploying, review current service pricing: the web
+service, worker, database, and persistent Key Value service may incur charges,
+and future Blueprint syncs can change costs. Render may perform a temporary
+$1 card authorization. The Blueprint generates private JWT, webhook, and
+admin-bootstrap secrets and disables eval seeding.
 
 The public API health check is `/health`; the browser app is served at `/`.
 `OPENAI_API_KEY` is optional; without it, support uses the deterministic
