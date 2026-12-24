@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tomato Live — Order Dispatch & Live Tracking Console</title>
+  <link rel="stylesheet" href="/static/styles.css?v=6" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <div>
+        <h1>Tomato Live</h1>
+        <p>Async Order Dispatch • Redis GEO • Live SSE Tracking • AI Support</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="healthBadge" class="pill pill-muted">Checking API...</span>
+      <button id="btnSeedDemo" class="btn btn-primary">Seed Live City (3 Riders, 1 Rest, 1 Cust)</button>
+      <a href="/docs" target="_blank" class="btn btn-ghost">OpenAPI /docs</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Column: Order & Customer + Restaurant Controls -->
+    <section class="column">
+      <div class="card">
+        <div class="card-header">
+          <h2>1. Customer — Place & Pay Order</h2>
+          <span id="custBadge" class="pill pill-muted">No customer</span>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Dish Preset
+            <select id="dishSelect">
+              <option value="Hyderabadi Dum Biryani|320">Hyderabadi Dum Biryani (₹320)</option>
+              <option value="Paneer Tikka Bowl|240">Paneer Tikka Bowl (₹240)</option>
+              <option value="Wood-Fired Margherita|410">Wood-Fired Margherita (₹410)</option>
+            </select>
+          </label>
+          <label>
+            Quantity
+            <input id="qtyInput" type="number" min="1" max="10" value="2" />
+          </label>
+          <label>
+            Dropoff Lat (or click map)
+            <input id="dropoffLat" type="number" step="0.0001" value="12.9620" />
+          </label>
+          <label>
+            Dropoff Lng
+            <input id="dropoffLng" type="number" step="0.0001" value="77.6040" />
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Restaurant ID
+            <input id="menuRestaurantId" type="text" placeholder="Paste restaurant actor_id" />
+          </label>
+          <label>
+            Restaurant Access Token
+            <input id="menuRestaurantToken" type="password" placeholder="Paste restaurant access_token" />
+          </label>
+        </div>
+        <div class="btn-row">
+          <button id="btnLoadMenu" class="btn btn-ghost">Load My Restaurant Menu</button>
+          <button id="btnForgetRestaurant" class="btn btn-ghost">Forget Saved Login</button>
+        </div>
+        <label class="remember-row">
+          <input id="rememberRestaurant" type="checkbox" checked />
+          Remember restaurant ID and token on this device
+        </label>
+        <p class="small-note">Use the restaurant account's actor_id and access_token from register/login. Loading its menu replaces the demo restaurant for new orders.</p>
+        <p class="small-note">Saved login stays in this browser profile. Use only on a device you trust; select Forget Saved Login to remove it.</p>
+        <p id="menuStatus" class="small-note" role="status" aria-live="polite"></p>
+
+        <div class="btn-row">
+          <button id="btnPlaceOrder" class="btn btn-primary" disabled>Place Order (Idempotent)</button>
+          <button id="btnPayOrder" class="btn btn-accent" disabled>Send Local Mock Payment</button>
+        </div>
+
+        <div id="activeOrderBox" class="order-summary empty">
+          Seed the city and place an order to begin live dispatch.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>2. Restaurant — Kitchen State Machine</h2>
+          <span id="restBadge" class="pill pill-muted">No restaurant</span>
+        </div>
+        <div class="stepper" id="orderStepper">
+          <span class="step" data-step="PLACED">PLACED</span>
+          <span class="step" data-step="ACCEPTED">ACCEPTED</span>
+          <span class="step" data-step="READY">READY</span>
+          <span class="step" data-step="PICKED_UP">PICKED_UP</span>
+          <span class="step" data-step="DELIVERED">DELIVERED</span>
+        </div>
+        <div class="btn-row">
+          <button id="btnMarkReady" class="btn btn-primary" disabled>Mark READY → Enqueue Dispatch</button>
+          <button id="btnCancelOrder" class="btn btn-danger" disabled>Cancel Order</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>5. AI Support (Grounded Tool Calls)</h2>
+          <span id="delayReasonBadge" class="pill pill-muted">—</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost btn-sm quick-ask" data-q="Where is my order?">Where is my order?</button>
+          <button class="btn btn-ghost btn-sm quick-ask" data-q="Why is it late?">Why is it late?</button>
+        </div>
+        <div class="ask-row">
+          <input id="supportQuestion" type="text" placeholder="Ask about your order status or delay..." value="Where is my order?" />
+          <button id="btnAskSupport" class="btn btn-primary" disabled>Ask</button>
+        </div>
+        <div id="supportAnswer" class="support-box">No support query yet.</div>
+        <details id="toolTraceDetails" class="trace-details" hidden>
+          <summary>View Real Tool Call Trace (4 tools)</summary>
+          <pre id="toolTracePre"></pre>
+        </details>
+      </div>
+    </section>
+
+    <!-- Center Column: Live City Radar Map + SSE Stream -->
+    <section class="column column-wide">
+      <div class="card map-card">
+        <div class="card-header">
+          <h2>Live Dispatch & Tracking Map</h2>
+          <div class="legend">
+            <span class="leg"><i class="dot dot-rest"></i>Restaurant</span>
+            <span class="leg"><i class="dot dot-drop"></i>Dropoff</span>
+            <span class="leg"><i class="dot dot-rider"></i>Online Rider</span>
+            <span class="leg"><i class="dot dot-busy"></i>Assigned Rider</span>
+          </div>
+        </div>
+        <div class="map-wrap">
+          <svg id="cityMap" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="map-hint">Click anywhere on the map to set the Customer Dropoff pin.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>4. Live SSE Stream (<code>/api/orders/:id/track</code>)</h2>
+          <div class="sse-meta">
+            <span id="sseStatus" class="pill pill-muted">Disconnected</span>
+            <span id="liveEta" class="eta-badge">ETA: —</span>
+          </div>
+        </div>
+        <div id="sseFeed" class="event-log">Waiting for SSE subscription...</div>
+      </div>
+    </section>
+
+    <!-- Right Column: Riders, Offers & Live GPS Simulation -->
+    <section class="column">
+      <div class="card">
+        <div class="card-header">
+          <h2>3. Rider Fleet & Async Offers</h2>
+          <button id="btnRefreshOffers" class="btn btn-ghost btn-sm" disabled>Poll Offers</button>
+        </div>
+        <div id="ridersContainer" class="riders-list">
+          <div class="empty">Seed the city to spawn riders with capacity = 2.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Rider Delivery Controls</h2>
+          <span id="assignedRiderBadge" class="pill pill-muted">Unassigned</span>
+        </div>
+        <div class="btn-row">
+          <button id="btnPickUp" class="btn btn-primary" disabled>Mark PICKED_UP</button>
+          <button id="btnDeliver" class="btn btn-accent" disabled>Mark DELIVERED</button>
+        </div>
+        <div class="btn-row">
+          <button id="btnAutoDrive" class="btn btn-ghost" disabled>Start Live GPS Auto-Drive (2s pings)</button>
+        </div>
+        <p class="small-note">
+          Auto-Drive sends <code>POST /api/riders/:id/location</code> every 2s toward the restaurant and customer, updating Redis GEO and streaming live ETAs over SSE.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>API Activity Log</h2>
+          <button id="btnClearLog" class="btn btn-ghost btn-sm">Clear</button>
+        </div>
+        <div id="activityLog" class="event-log compact"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js?v=6"></script>
+</body>
+</html>

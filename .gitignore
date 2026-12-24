@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.db
+*.db-shm
+*.db-wal
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/

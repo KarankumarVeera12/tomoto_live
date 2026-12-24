@@ -1,0 +1,96 @@
+services:
+  - type: web
+    name: tomato-live-api
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: tomato-live-shared
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tomato-live-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: tomato-live-redis
+          type: keyvalue
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          name: tomato-live-redis
+          type: keyvalue
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          name: tomato-live-redis
+          type: keyvalue
+          property: connectionString
+
+  - type: worker
+    name: tomato-live-worker
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: celery -A app.workers.celery_app worker -B --loglevel=info --concurrency=2
+    envVars:
+      - fromGroup: tomato-live-shared
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tomato-live-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: tomato-live-redis
+          type: keyvalue
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          name: tomato-live-redis
+          type: keyvalue
+          property: connectionString
+      - key: CELERY_RESULT_BACKEND
+        fromService:
+          name: tomato-live-redis
+          type: keyvalue
+          property: connectionString
+
+  - type: keyvalue
+    name: tomato-live-redis
+    region: singapore
+    plan: 256mb
+    maxmemoryPolicy: noeviction
+    persistenceMode: journal-snapshot
+    ipAllowList: []
+
+databases:
+  - name: tomato-live-db
+    region: singapore
+    plan: 0.1c-256mb
+    databaseName: tomato_live
+    user: tomato_live
+    ipAllowList: []
+
+envVarGroups:
+  - name: tomato-live-shared
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      - key: ADMIN_BOOTSTRAP_KEY
+        generateValue: true
+      - key: USE_FAKE_REDIS
+        value: "false"
+      - key: DISPATCH_BACKEND
+        value: celery
+      - key: ENABLE_EVAL_HOOKS
+        value: "false"
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
