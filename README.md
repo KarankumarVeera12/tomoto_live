@@ -93,14 +93,23 @@ The support tools keep these exact names: `get_order_status`,
 `get_rider_location_and_eta`, `get_dispatch_history`, and
 `classify_delay_reason`.
 
-## Render deployment
+## Vercel + Render deployment
 
-`render.yaml` describes the API, Celery worker, PostgreSQL, and Redis-compatible
-Key Value services. The Blueprint has not been provisioned yet, so there is no
-public live URL. Before deploying, review current service pricing: the web
-service, worker, database, and persistent Key Value service may incur charges,
-and future Blueprint syncs can change costs. Render may perform a temporary
-$1 card authorization. The Blueprint generates private JWT, webhook, and
+Vercel hosts the static browser UI. `vercel.json` proxies its `/api`, `/health`,
+and `/docs` requests to the Render API; `scripts/build-vercel.mjs` packages the
+existing UI files without adding a frontend framework. The Render Blueprint
+(`render.yaml`) hosts FastAPI, the Celery worker, PostgreSQL, and Redis-compatible
+Key Value so dispatch and tracking continue to work across instances.
+
+The Vercel rewrite currently targets `https://tomato-live-api.onrender.com`.
+If Render assigns a different service URL, update the destinations in
+`vercel.json` and redeploy Vercel. The WebSocket endpoint is available directly
+on the Render API; the browser console uses SSE through the Vercel rewrite.
+
+Review current Render service pricing before provisioning: the web service,
+worker, database, and persistent Key Value service may incur charges, and
+future Blueprint syncs can change costs. Render may perform a temporary $1
+card authorization. The Blueprint generates private JWT, webhook, and
 admin-bootstrap secrets and disables eval seeding.
 
 The public API health check is `/health`; the browser app is served at `/`.
