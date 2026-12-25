@@ -108,11 +108,10 @@ The API uses the configured real payment webhook; mock payments and evaluation
 actor seeding remain disabled. A successful payment webhook is required before
 an order can enter dispatch.
 
-After creating the Blueprint, set the Vercel rewrite destinations to the new
-Render API URL and redeploy Vercel. The WebSocket endpoint is available
-directly on the Render API; the browser console uses SSE through the Vercel
-rewrite. The Blueprint generates private JWT, webhook, and admin-bootstrap
-secrets.
+Vercel rewrites target `https://tomato-live-api-free.onrender.com`. The
+WebSocket endpoint is available directly on the Render API; the browser
+console uses SSE through the Vercel rewrite. The Blueprint generates private
+JWT, webhook, and admin-bootstrap secrets.
 
 The public API health check is `/health`; the browser app is served at `/`.
 `OPENAI_API_KEY` is optional; without it, support uses the deterministic

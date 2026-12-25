@@ -5,19 +5,19 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://tomato-live-api.onrender.com/api/:path*"
+      "destination": "https://tomato-live-api-free.onrender.com/api/:path*"
     },
     {
       "source": "/health",
-      "destination": "https://tomato-live-api.onrender.com/health"
+      "destination": "https://tomato-live-api-free.onrender.com/health"
     },
     {
       "source": "/docs",
-      "destination": "https://tomato-live-api.onrender.com/docs"
+      "destination": "https://tomato-live-api-free.onrender.com/docs"
     },
     {
       "source": "/openapi.json",
-      "destination": "https://tomato-live-api.onrender.com/openapi.json"
+      "destination": "https://tomato-live-api-free.onrender.com/openapi.json"
     },
     {
       "source": "/static/:path*",
