@@ -97,20 +97,22 @@ The support tools keep these exact names: `get_order_status`,
 
 Vercel hosts the static browser UI. `vercel.json` proxies its `/api`, `/health`,
 and `/docs` requests to the Render API; `scripts/build-vercel.mjs` packages the
-existing UI files without adding a frontend framework. The Render Blueprint
-(`render.yaml`) hosts FastAPI, the Celery worker, PostgreSQL, and Redis-compatible
-Key Value so dispatch and tracking continue to work across instances.
+existing UI files without adding a frontend framework. The free Render Blueprint
+(`render.yaml`) hosts FastAPI, PostgreSQL, and Redis-compatible Key Value. It
+runs dispatch in the API process instead of a separate Celery worker, so it
+supports a single-instance demo rather than production-scale background work.
 
-The Vercel rewrite currently targets `https://tomato-live-api.onrender.com`.
-If Render assigns a different service URL, update the destinations in
-`vercel.json` and redeploy Vercel. The WebSocket endpoint is available directly
-on the Render API; the browser console uses SSE through the Vercel rewrite.
+Free Render services sleep after 15 minutes without traffic; free Postgres
+expires after 30 days, and free Key Value data can be lost when it restarts.
+The API uses the configured real payment webhook; mock payments and evaluation
+actor seeding remain disabled. A successful payment webhook is required before
+an order can enter dispatch.
 
-Review current Render service pricing before provisioning: the web service,
-worker, database, and persistent Key Value service may incur charges, and
-future Blueprint syncs can change costs. Render may perform a temporary $1
-card authorization. The Blueprint generates private JWT, webhook, and
-admin-bootstrap secrets and disables eval seeding.
+After creating the Blueprint, set the Vercel rewrite destinations to the new
+Render API URL and redeploy Vercel. The WebSocket endpoint is available
+directly on the Render API; the browser console uses SSE through the Vercel
+rewrite. The Blueprint generates private JWT, webhook, and admin-bootstrap
+secrets.
 
 The public API health check is `/health`; the browser app is served at `/`.
 `OPENAI_API_KEY` is optional; without it, support uses the deterministic

@@ -1,9 +1,9 @@
 services:
   - type: web
-    name: tomato-live-api
+    name: tomato-live-api-free
     runtime: docker
     region: singapore
-    plan: 0.5c-512mb
+    plan: free
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health
@@ -11,66 +11,36 @@ services:
       - fromGroup: tomato-live-shared
       - key: DATABASE_URL
         fromDatabase:
-          name: tomato-live-db
+          name: tomato-live-db-free
           property: connectionString
       - key: REDIS_URL
         fromService:
-          name: tomato-live-redis
+          name: tomato-live-redis-free
           type: keyvalue
           property: connectionString
       - key: CELERY_BROKER_URL
         fromService:
-          name: tomato-live-redis
+          name: tomato-live-redis-free
           type: keyvalue
           property: connectionString
       - key: CELERY_RESULT_BACKEND
         fromService:
-          name: tomato-live-redis
-          type: keyvalue
-          property: connectionString
-
-  - type: worker
-    name: tomato-live-worker
-    runtime: docker
-    region: singapore
-    plan: 0.5c-512mb
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
-    dockerCommand: celery -A app.workers.celery_app worker -B --loglevel=info --concurrency=2
-    envVars:
-      - fromGroup: tomato-live-shared
-      - key: DATABASE_URL
-        fromDatabase:
-          name: tomato-live-db
-          property: connectionString
-      - key: REDIS_URL
-        fromService:
-          name: tomato-live-redis
-          type: keyvalue
-          property: connectionString
-      - key: CELERY_BROKER_URL
-        fromService:
-          name: tomato-live-redis
-          type: keyvalue
-          property: connectionString
-      - key: CELERY_RESULT_BACKEND
-        fromService:
-          name: tomato-live-redis
+          name: tomato-live-redis-free
           type: keyvalue
           property: connectionString
 
   - type: keyvalue
-    name: tomato-live-redis
+    name: tomato-live-redis-free
     region: singapore
-    plan: 256mb
+    plan: free
     maxmemoryPolicy: noeviction
-    persistenceMode: journal-snapshot
+    persistenceMode: off
     ipAllowList: []
 
 databases:
-  - name: tomato-live-db
+  - name: tomato-live-db-free
     region: singapore
-    plan: 0.1c-256mb
+    plan: free
     databaseName: tomato_live
     user: tomato_live
     ipAllowList: []
@@ -89,7 +59,7 @@ envVarGroups:
       - key: USE_FAKE_REDIS
         value: "false"
       - key: DISPATCH_BACKEND
-        value: celery
+        value: local
       - key: ENABLE_EVAL_HOOKS
         value: "false"
       - key: OPENAI_MODEL
